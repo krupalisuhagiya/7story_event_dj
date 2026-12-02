@@ -125,6 +125,19 @@
   gap: 10px;
 }
 
+.error-msg {
+  background: #ffebe8;
+  border: 1px solid #cf2e2e;
+  color: #cf2e2e;
+  padding: 14px 20px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .contact-form {
   display: flex;
   flex-direction: column;
@@ -194,8 +207,13 @@
   justify-content: center;
 }
 
-.btn-submit:hover {
+.btn-submit:hover:not(:disabled) {
   background: #0099e5;
+}
+
+.btn-submit:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
 }
 
 @media (max-width: 900px) {

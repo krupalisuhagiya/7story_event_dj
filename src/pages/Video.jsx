@@ -52,10 +52,33 @@ const videos = [
 ];
 
 function Video() {
+    const [allVideos, setAllVideos] = useState(videos);
     const [selectedVideo, setSelectedVideo] = useState(null);
     const pageRef = useRef(null);
     const bannerRef = useRef(null);
     const cardsRef = useRef(null);
+
+    // Fetch dynamic videos from CMS API
+    useEffect(() => {
+        const fetchDynamicVideos = async () => {
+            try {
+                const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001/api';
+                const res = await fetch(`${apiBase}/cms/videos`);
+                const data = await res.json();
+                if (data.success && Array.isArray(data.data) && data.data.length > 0) {
+                    const mapped = data.data.map(v => ({
+                        title: v.title,
+                        src: v.video_url,
+                        description: `${v.category ? `${v.category} highlight` : 'Event highlight'} by 7Story Event DJ.`,
+                    }));
+                    setAllVideos([...mapped, ...videos]);
+                }
+            } catch (err) {
+                console.warn('Using static video fallback:', err.message);
+            }
+        };
+        fetchDynamicVideos();
+    }, []);
     useLayoutEffect(() => {
         const ctx = gsap.context(() => {
 
@@ -164,7 +187,7 @@ function Video() {
             </div>
 
             <div ref={cardsRef} className="video-container">
-                {videos.map((video, index) => (
+                {allVideos.map((video, index) => (
                     <div className="video-card" key={index} style={{ animationDelay: `${index * 0.2}s` }}>
                         <div
                             className="video-thumbnail"

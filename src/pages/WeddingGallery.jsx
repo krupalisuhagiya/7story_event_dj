@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Masonry from "react-masonry-css";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import gsap from "gsap";
@@ -246,6 +246,7 @@ const breakpointColumnsObj = {
 
 function WeddingGallery() {
   const [activeCategory, setActiveCategory] = useState("All");
+  const [allImages, setAllImages] = useState(galleryImages);
 
   const gallerySectionRef = useRef(null);
   const titleRef = useRef(null);
@@ -253,10 +254,34 @@ function WeddingGallery() {
   const galleryRef = useRef(null);
   const ctaRef = useRef(null);
 
+  // Load dynamically added photos from CMS API
+  useEffect(() => {
+    const fetchDynamicGallery = async () => {
+      try {
+        const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001/api';
+        const res = await fetch(`${apiBase}/cms/gallery`);
+        const data = await res.json();
+        if (data.success && Array.isArray(data.data) && data.data.length > 0) {
+          const cmsMapped = data.data.map(item => ({
+            id: `cms-${item.id}`,
+            category: item.category,
+            src: item.image_url,
+            alt: item.title || item.category,
+          }));
+          // Prepend dynamic CMS items to static ones
+          setAllImages([...cmsMapped, ...galleryImages]);
+        }
+      } catch (err) {
+        console.warn('Using static gallery fallback:', err.message);
+      }
+    };
+    fetchDynamicGallery();
+  }, []);
+
   const filteredImages =
     activeCategory === "All"
-      ? galleryImages
-      : galleryImages.filter(
+      ? allImages
+      : allImages.filter(
         (item) => item.category === activeCategory
       );
 

@@ -5,6 +5,8 @@ import './ContactUs.css'
 function ContactUs() {
   const [form, setForm] = useState({ name: '', email: '', phone: '', subject: '', message: '' })
   const [submitted, setSubmitted] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -25,23 +27,52 @@ function ContactUs() {
     setForm({ ...form, [e.target.name]: e.target.value })
   }
 
-  const handleSubmit = (e) => {
-
+  const handleSubmit = async (e) => {
     e.preventDefault()
+    setError('')
+
     // Name validation
     if (!/^[a-zA-Z\s]+$/.test(form.name.trim())) {
-      alert("Please enter a valid name using letters only.");
+      setError("Please enter a valid name using letters only.");
       return;
     }
 
     // Phone validation
     if (form.phone && form.phone.length !== 10) {
-      alert("Please enter a valid 10-digit phone number.");
+      setError("Please enter a valid 10-digit phone number.");
       return;
     }
-    setSubmitted(true)
-    setForm({ name: '', email: '', phone: '', subject: '', message: '' })
-    setTimeout(() => setSubmitted(false), 5000)
+
+    setLoading(true)
+
+    try {
+      const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001/api';
+      const response = await fetch(`${apiBase}/enquiries`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(form),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        const errorMsg = data.errors && data.errors.length > 0 
+          ? data.errors.map(err => err.message).join(', ')
+          : data.message || 'Failed to submit enquiry. Please try again.';
+        throw new Error(errorMsg);
+      }
+
+      setSubmitted(true)
+      setForm({ name: '', email: '', phone: '', subject: '', message: '' })
+      setTimeout(() => setSubmitted(false), 8000)
+    } catch (err) {
+      console.error('Enquiry submission error:', err);
+      setError(err.message || 'Could not connect to the server. Please try again.');
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -122,7 +153,12 @@ function ContactUs() {
             <h3>Send Us a Message</h3>
             {submitted && (
               <div className="success-msg">
-                <i className="fas fa-check-circle"></i> Thank you! We'll get back to you soon.
+                <i className="fas fa-check-circle"></i> Thank you! Your enquiry has been received. We'll get back to you soon.
+              </div>
+            )}
+            {error && (
+              <div className="error-msg">
+                <i className="fas fa-exclamation-circle"></i> {error}
               </div>
             )}
             <form className="contact-form" onSubmit={handleSubmit}>
@@ -190,8 +226,16 @@ function ContactUs() {
                   required
                 ></textarea>
               </div>
-              <button type="submit" className="btn-submit">
-                <i className="fas fa-paper-plane"></i> Send Message
+              <button type="submit" className="btn-submit" disabled={loading}>
+                {loading ? (
+                  <>
+                    <i className="fas fa-spinner fa-spin"></i> Submitting...
+                  </>
+                ) : (
+                  <>
+                    <i className="fas fa-paper-plane"></i> Send Message
+                  </>
+                )}
               </button>
             </form>
           </div>
